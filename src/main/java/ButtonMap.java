@@ -47,7 +47,7 @@ public class ButtonMap
 			RIGHTY
 		};
 	private static final float
-		THRESHOLD_HIGH = .85f,
+		THRESHOLD_HIGH = .75f,
 		THRESHOLD_POSITIVE = .2f,
 		THRESHOLD_NEGATIVE = -.2f;
 	private static final String [] []
@@ -297,7 +297,7 @@ public class ButtonMap
 												0
 											);
 										}
-										else if(axis[i] == LEFTY)
+										if(axis[i] == LEFTY)
 										{
 											MouseSim.robotCursorMove(
 												0,
