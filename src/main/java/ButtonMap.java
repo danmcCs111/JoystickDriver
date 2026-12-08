@@ -52,8 +52,8 @@ public class ButtonMap
 		};
 	private static final float
 		THRESHOLD_HIGH = .75f,
-		THRESHOLD_POSITIVE = .2f,
-		THRESHOLD_NEGATIVE = -.2f;
+		THRESHOLD_POSITIVE = .25f,
+		THRESHOLD_NEGATIVE = -.25f;
 	private static final String [] []
 			keyCombo = new String [] []
 	{
@@ -289,7 +289,6 @@ public class ButtonMap
 			{
 				MouseSim.robotScrollWheelMove(!RIGHTY.isPositiveFloat());
 			}
-			
 		}
 		
 		else
@@ -302,8 +301,8 @@ public class ButtonMap
 						tAxis.getControllerAxis().toString() + " " +
 						tAxis.isPositiveFloat()
 					);
-					tAxis.setPressed(false);
 				}
+				tAxis.setPressed(false);
 			}
 			for(ControllerAxisToButton triAxis : triggerAxis)
 			{
@@ -313,8 +312,8 @@ public class ButtonMap
 						triAxis.getControllerAxis().toString() + " " +
 						triAxis.isPositiveFloat()
 					);
-					triAxis.setPressed(false);
 				}
+				triAxis.setPressed(false);
 			}
 			
 			//additional sleep to slowdown sending to outside process.
