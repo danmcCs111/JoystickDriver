@@ -32,19 +32,23 @@ public class ButtonMap
 		};
 	private static final ControllerAxisToButton 
 		TOGGLE_MOUSE_SIM = new ControllerAxisToButton(ControllerAxis.TRIGGERRIGHT),
+		TOGGLE_MOUSE_SPEED = new ControllerAxisToButton(ControllerAxis.TRIGGERLEFT),
 		LEFTX = new ControllerAxisToButton(ControllerAxis.LEFTX),
 		LEFTY = new ControllerAxisToButton(ControllerAxis.LEFTY),
 		RIGHTX = new ControllerAxisToButton(ControllerAxis.RIGHTX),
 		RIGHTY = new ControllerAxisToButton(ControllerAxis.RIGHTY);
 	private static final ControllerAxisToButton [] 
-		axis = new ControllerAxisToButton[] 
+		thumbAxis = new ControllerAxisToButton[] 
 		{
-			new ControllerAxisToButton(ControllerAxis.TRIGGERLEFT),
-			TOGGLE_MOUSE_SIM,
 			LEFTX,
 			LEFTY,
 			RIGHTX,
 			RIGHTY
+		},
+		triggerAxis = new ControllerAxisToButton[] 
+		{
+			TOGGLE_MOUSE_SPEED,
+			TOGGLE_MOUSE_SIM
 		};
 	private static final float
 		THRESHOLD_HIGH = .75f,
@@ -63,8 +67,10 @@ public class ButtonMap
 		}
 	};
 	private static int
-		CURSOR_MOVE_AMT_LOW = 8,
-		CURSOR_MOVE_AMT_HIGH = 50,
+		CURSOR_MOVE_AMT_LOW = 3,
+		CURSOR_MOVE_AMT_HIGH = 25,
+		CURSOR_MOVE_AMT_LOW_2 = 20,
+		CURSOR_MOVE_AMT_HIGH_2 = 100,
 		COMBO_HAULT_DETECT = 1000,
 		MOUSE_SIM_TOGGLE_WAIT = 1000,
 		SLEEP_INTERVAL = 25;
@@ -74,7 +80,6 @@ public class ButtonMap
 	
 	private JoystickConsole
 		js;
-	
 	public ButtonMap(JoystickConsole js)
 	{
 		this.js = js;
@@ -247,6 +252,80 @@ public class ButtonMap
 		t.start();
 	}
 	
+	private boolean checkAboveThresholdLow(float val)
+	{
+		return (val >= THRESHOLD_POSITIVE || val <= THRESHOLD_NEGATIVE);
+	}
+	
+	private void simulateAxis(ControllerAxisToButton [] thumbstickAxisAndValue, boolean triggerSetting)
+	{
+		if(mouseMove)
+		{
+			int 
+				cusorMoveAmountX = (Math.abs(LEFTX.val) > THRESHOLD_HIGH) 
+					? triggerSetting 
+						? CURSOR_MOVE_AMT_HIGH_2 
+						: CURSOR_MOVE_AMT_HIGH 
+					: triggerSetting 
+						? CURSOR_MOVE_AMT_LOW_2 
+						: CURSOR_MOVE_AMT_LOW,
+				cusorMoveAmountY = (Math.abs(LEFTY.val) > THRESHOLD_HIGH) 
+					? triggerSetting 
+						? CURSOR_MOVE_AMT_HIGH_2 
+						: CURSOR_MOVE_AMT_HIGH 
+					: triggerSetting 
+						? CURSOR_MOVE_AMT_LOW_2 
+						: CURSOR_MOVE_AMT_LOW;
+			
+			MouseSim.robotCursorMove(
+					checkAboveThresholdLow(LEFTX.val) 
+						? LEFTX.isPositiveFloat() ? cusorMoveAmountX : -cusorMoveAmountX
+						: 0, 
+					checkAboveThresholdLow(LEFTY.val)
+						? LEFTY.isPositiveFloat() ? -cusorMoveAmountY : cusorMoveAmountY
+						: 0
+					);
+			if(checkAboveThresholdLow(RIGHTY.val))
+			{
+				MouseSim.robotScrollWheelMove(!RIGHTY.isPositiveFloat());
+			}
+			
+		}
+		
+		else
+		{
+			for(ControllerAxisToButton tAxis : thumbAxis)
+			{
+				if(checkAboveThresholdLow(tAxis.val))
+				{
+					sendJoyPress(
+						tAxis.getControllerAxis().toString() + " " +
+						tAxis.isPositiveFloat()
+					);
+					tAxis.setPressed(false);
+				}
+			}
+			for(ControllerAxisToButton triAxis : triggerAxis)
+			{
+				if(checkAboveThresholdLow(triAxis.val))
+				{
+					sendJoyPress(
+						triAxis.getControllerAxis().toString() + " " +
+						triAxis.isPositiveFloat()
+					);
+					triAxis.setPressed(false);
+				}
+			}
+			
+			//additional sleep to slowdown sending to outside process.
+			try {
+				Thread.sleep(SLEEP_INTERVAL);
+			} catch (InterruptedException e) {
+				e.printStackTrace();
+			}
+		}
+	}
+	
 	public void startAxisToButtonThread(ControllerManager controllers)
 	{
 		Runnable r = new Runnable()
@@ -260,73 +339,40 @@ public class ButtonMap
 					{
 						controllers.update();
 						ControllerIndex currController = controllers.getControllerIndex(0);
-						for(int i = 0; i < axis.length; i++)
+						
+						for(int i = 0; i < triggerAxis.length; i++)
 						{
 							try {
-								axis[i].val = currController.getAxisState(axis[i].getControllerAxis());
+								triggerAxis[i].val = currController.getAxisState(triggerAxis[i].getControllerAxis());
 							} catch (ControllerUnpluggedException e) {
 								e.printStackTrace();
 							}
-							float val = axis[i].val;
 							
-							if(val >= THRESHOLD_POSITIVE || val <= THRESHOLD_NEGATIVE)
+							if(checkAboveThresholdLow(triggerAxis[i].val) && triggerAxis[i] == TOGGLE_MOUSE_SIM)
 							{
-								boolean press = axis[i].getPressed();
-								if(press)
-								{
-									if(axis[i] == TOGGLE_MOUSE_SIM)
-									{
-										mouseMove = !mouseMove;
-										js.setText("Mouse Move: " + mouseMove);
-										try {
-											Thread.sleep(MOUSE_SIM_TOGGLE_WAIT);
-										} catch (InterruptedException e) {
-											e.printStackTrace();
-										}
-									}
-									
-									if(mouseMove)
-									{
-										int cusorMoveAmount = Math.abs(val) > THRESHOLD_HIGH 
-												? CURSOR_MOVE_AMT_HIGH 
-												: CURSOR_MOVE_AMT_LOW; 
-										if(axis[i] == LEFTX)
-										{
-											MouseSim.robotCursorMove(
-												axis[i].isPositiveFloat() ? cusorMoveAmount : -cusorMoveAmount, 
-												0
-											);
-										}
-										if(axis[i] == LEFTY)
-										{
-											MouseSim.robotCursorMove(
-												0,
-												axis[i].isPositiveFloat() ? -cusorMoveAmount : cusorMoveAmount 
-											);
-										}
-										else if(axis[i] == RIGHTX)
-										{
-											
-										}
-										else if(axis[i] == RIGHTY)
-										{
-											MouseSim.robotScrollWheelMove(!axis[i].isPositiveFloat());
-										}
-										axis[i].setPressed(false);
-									}
-									
-									else
-									{
-										sendJoyPress(
-											axis[i].getControllerAxis().toString() + " " +
-											axis[i].isPositiveFloat()
-										);
-										axis[i].setPressed(false);
-									}
+								mouseMove = !mouseMove;
+								js.setText("Mouse Move: " + mouseMove);
+								try {
+									Thread.sleep(MOUSE_SIM_TOGGLE_WAIT);
+								} catch (InterruptedException e) {
+									e.printStackTrace();
 								}
 							}
 						}
+						
+						boolean triggerSetting = checkAboveThresholdLow(TOGGLE_MOUSE_SPEED.val);
+						
+						for(int i = 0; i < thumbAxis.length; i++)
+						{
+							try {
+								thumbAxis[i].val = currController.getAxisState(thumbAxis[i].getControllerAxis());
+							} catch (ControllerUnpluggedException e) {
+								e.printStackTrace();
+							}
+						}
+						simulateAxis(thumbAxis, triggerSetting);
 					}
+					
 					try {
 						Thread.sleep(SLEEP_INTERVAL);
 					} catch (InterruptedException e) {
@@ -337,11 +383,6 @@ public class ButtonMap
 		};
 		Thread t = new Thread(r);
 		t.start();
-	}
-	
-	public void toggleMouseSim()
-	{
-		
 	}
 	
 	public void sendJoyPress(String axis)
