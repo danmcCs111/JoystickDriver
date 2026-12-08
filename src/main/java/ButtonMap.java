@@ -47,8 +47,9 @@ public class ButtonMap
 			RIGHTY
 		};
 	private static final float
-		THRESHOLD_POSITIVE = .6f,
-		THRESHOLD_NEGATIVE = -.6f;
+		THRESHOLD_HIGH = .85f,
+		THRESHOLD_POSITIVE = .2f,
+		THRESHOLD_NEGATIVE = -.2f;
 	private static final String [] []
 			keyCombo = new String [] []
 	{
@@ -62,7 +63,8 @@ public class ButtonMap
 		}
 	};
 	private static int
-		CURSOR_MOVE_AMT = 25,
+		CURSOR_MOVE_AMT_LOW = 8,
+		CURSOR_MOVE_AMT_HIGH = 50,
 		COMBO_HAULT_DETECT = 1000,
 		MOUSE_SIM_TOGGLE_WAIT = 1000,
 		SLEEP_INTERVAL = 25;
@@ -285,10 +287,13 @@ public class ButtonMap
 									
 									if(mouseMove)
 									{
+										int cusorMoveAmount = Math.abs(val) > THRESHOLD_HIGH 
+												? CURSOR_MOVE_AMT_HIGH 
+												: CURSOR_MOVE_AMT_LOW; 
 										if(axis[i] == LEFTX)
 										{
 											MouseSim.robotCursorMove(
-												axis[i].isPositiveFloat() ? CURSOR_MOVE_AMT : -CURSOR_MOVE_AMT, 
+												axis[i].isPositiveFloat() ? cusorMoveAmount : -cusorMoveAmount, 
 												0
 											);
 										}
@@ -296,7 +301,7 @@ public class ButtonMap
 										{
 											MouseSim.robotCursorMove(
 												0,
-												axis[i].isPositiveFloat() ? -CURSOR_MOVE_AMT : CURSOR_MOVE_AMT 
+												axis[i].isPositiveFloat() ? -cusorMoveAmount : cusorMoveAmount 
 											);
 										}
 										else if(axis[i] == RIGHTX)
