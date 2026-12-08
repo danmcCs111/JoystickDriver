@@ -31,9 +31,12 @@ public class MouseSim
 	{
 		robot.mouseWheel(isPositive?MOUSE_WHEEL_MOVE_AMOUNT:-MOUSE_WHEEL_MOVE_AMOUNT);
 	}
-	public static void robotCursorClick(int mouseButton)
+	public static void robotCursorPress(int mouseButton)
 	{
 		robot.mousePress(mouseButton);
+	}
+	public static void robotCursorRelease(int mouseButton)
+	{
 		robot.mouseRelease(mouseButton);
 	}
 }

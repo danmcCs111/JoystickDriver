@@ -123,6 +123,16 @@ public class ButtonMap
 		return pressedButtons;
 	}
 	
+	public boolean isControllerButtonPressed(ControllerButton cb, ControllerIndex controller)
+	{
+		try {
+			return controller.isButtonPressed(cb);
+		} catch (ControllerUnpluggedException e) {
+			e.printStackTrace();
+		}
+		return false;
+	}
+	
 	private boolean detectComboPress(ArrayList<ControllerButton> cbs)
 	{
 		int [] count = new int [keyCombo.length];
@@ -166,6 +176,10 @@ public class ButtonMap
 			@Override
 			public void run() 
 			{
+				boolean 
+					mouse1Click = false,
+					mouse3Click = false;
+				
 				while(true) 
 				{
 					controllers.update();
@@ -189,6 +203,9 @@ public class ButtonMap
 					
 					if(!hault)
 					{
+						boolean 
+							mouse1ClickCurrent = false,
+							mouse3ClickCurrent = false;
 						for(ControllerButton cb : cbs)
 						{
 							if(!mouseMove)
@@ -227,15 +244,48 @@ public class ButtonMap
 									break;
 								case Y:
 									break;
-								case LEFTBUMPER:
-									MouseSim.robotCursorClick(InputEvent.getMaskForButton(MouseEvent.BUTTON1));
-									break;
-								case RIGHTBUMPER:
-									MouseSim.robotCursorClick(InputEvent.getMaskForButton(MouseEvent.BUTTON3));
-									break;
+									
 								default:
 									break;
 								}
+							}
+						}
+						if(mouseMove)
+						{
+							if(isControllerButtonPressed(ControllerButton.LEFTBUMPER, currController))
+							{
+								if(!mouse1Click)
+								{
+									mouse1Click = true;
+									MouseSim.robotCursorPress(InputEvent.getMaskForButton(MouseEvent.BUTTON1));
+								}
+								mouse1ClickCurrent = true;
+								
+								mouse3Click = false;
+								mouse3ClickCurrent = false;
+							}
+							else if(isControllerButtonPressed(ControllerButton.RIGHTBUMPER, currController))
+							{
+								if(!mouse3Click)
+								{
+									mouse3Click = true;
+									MouseSim.robotCursorPress(InputEvent.getMaskForButton(MouseEvent.BUTTON3));
+								}
+								mouse3ClickCurrent = true;
+								
+								mouse1Click = false;
+								mouse1ClickCurrent = false;
+							}
+							
+							else if(mouse1Click && !mouse1ClickCurrent)//reset if wasn't held.
+							{
+								mouse1Click = false;
+								MouseSim.robotCursorRelease(InputEvent.getMaskForButton(MouseEvent.BUTTON1));
+							}
+							else if(mouse3Click && !mouse3ClickCurrent)
+							{
+								mouse3Click = false;
+								MouseSim.robotCursorRelease(InputEvent.getMaskForButton(MouseEvent.BUTTON3));
 							}
 						}
 					}
